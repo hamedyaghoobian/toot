@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Toot",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Carries your open tabs between your computers, end-to-end encrypted, via your own server.",
   "permissions": [
     "tabs",
