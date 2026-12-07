@@ -17,7 +17,7 @@ let srv: ReturnType<typeof createServer>;
 let base: string;
 
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), "ferry-"));
+  dir = mkdtempSync(join(tmpdir(), "toot-"));
   srv = createServer({ token: TOKEN, databasePath: join(dir, "db.sqlite"), port: 0 });
   base = `http://127.0.0.1:${srv.server.port}`;
 });

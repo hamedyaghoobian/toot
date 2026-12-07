@@ -95,7 +95,7 @@ function tabRow(t) {
 function render() {
   const q = search.value.trim().toLowerCase();
   if (!devices.length) {
-    return state("devices", "No other devices yet", "Set up Ferry on your other computer and its tabs will appear here.");
+    return state("devices", "No other devices yet", "Set up Toot on your other computer and its tabs will appear here.");
   }
   const sections = [];
   for (const d of devices) {

@@ -1,48 +1,31 @@
-# Ferry for a NAS, set up entirely from the Docker web UI (no SSH, no image build).
+# Toot for a NAS, set up entirely from the Docker web UI (no SSH, no image build).
 #
-# Put this file, server.ts and serve.json in the same folder on the NAS,
+# Put this file and server.ts in the same folder on the NAS,
 # then replace the two PASTE_... values below.
 #
 # Two containers:
-#   tailscale  joins your tailnet as "ferry" and publishes the server
-#              with Tailscale Funnel at https://ferry.<your-tailnet>.ts.net
-#   ferry      the encrypted-blob server; it shares the tailscale container's
-#              network, so it has NO ports on the NAS or your LAN at all.
+#   toot         the encrypted-blob server. It publishes NO ports on the NAS
+#                or your LAN; only the tunnel container can reach it.
+#   cloudflared  dials out to Cloudflare and serves the server at the
+#                hostname you pick in the Cloudflare dashboard, e.g.
+#                https://toot.yourdomain.com. No router ports are opened.
 
 services:
-  tailscale:
-    image: tailscale/tailscale:stable
-    container_name: ferry-tailscale
-    hostname: ferry
-    restart: unless-stopped
-    environment:
-      # One-off auth key from https://login.tailscale.com/admin/settings/keys
-      # Only used on first start; worthless afterwards.
-      TS_AUTHKEY: "PASTE_TAILSCALE_AUTH_KEY"
-      TS_HOSTNAME: ferry
-      TS_STATE_DIR: /var/lib/tailscale
-      TS_USERSPACE: "true"
-      TS_SERVE_CONFIG: /config/serve.json
-    volumes:
-      - tailscale-state:/var/lib/tailscale
-      - ./serve.json:/config/serve.json:ro
-
-  ferry:
+  toot:
     image: oven/bun:1.3-alpine
-    container_name: ferry
+    container_name: toot
     restart: unless-stopped
-    network_mode: service:tailscale
     working_dir: /app
     command: ["bun", "/app/server.ts"]
     environment:
       # Generate on your Mac with: openssl rand -hex 32
       SYNC_TOKEN: "PASTE_SYNC_TOKEN"
       PORT: "8787"
-      DATABASE_PATH: /data/ferry.sqlite
+      DATABASE_PATH: /data/toot.sqlite
       BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0" # nothing to cache; root filesystem is read-only
     volumes:
       - ./server.ts:/app/server.ts:ro
-      - ferry-data:/data
+      - toot-data:/data
     # The server only ever holds ciphertext; lock the container down anyway.
     read_only: true
     cap_drop: [ALL]
@@ -52,7 +35,23 @@ services:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/api/health"]
       interval: 60s
       timeout: 5s
+      start_period: 10s
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: toot-cloudflared
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      # Tunnel token from the Cloudflare dashboard (Zero Trust > Networks > Tunnels).
+      # In the tunnel's public hostname, set the service to: http://toot:8787
+      TUNNEL_TOKEN: "PASTE_CLOUDFLARE_TUNNEL_TOKEN"
+    depends_on:
+      toot:
+        condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
 
 volumes:
-  tailscale-state:
-  ferry-data:
+  toot-data:

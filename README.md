@@ -1,4 +1,6 @@
-# Ferry
+# Toot
+
+<img src="extension/icons/icon-128.png" alt="" width="96">
 
 End-to-end encrypted sync of open tabs between Chromium browsers (Helium, Chrome, …), stored on your own server.
 
@@ -11,7 +13,7 @@ End-to-end encrypted sync of open tabs between Chromium browsers (Helium, Chrome
 |---|---|
 | The server, the NAS, its backups, anyone who breaks into it | Number of devices, when each one syncs, blob sizes (rounded to 4 KiB). **No URLs, titles or device names.** |
 | Someone on the network | Only encrypted HTTPS traffic. |
-| A company HTTPS-inspecting proxy on the work Mac | Same as the server, plus the access token, so it could delete or overwrite blobs. Still can't read them. |
+| Cloudflare (HTTPS ends at its edge), or a company HTTPS-inspecting proxy on the work Mac | Same as the server, plus the access token, so it could delete or overwrite blobs. Still can't read them. |
 | Someone with only the access token | Can upload junk or delete blobs; still can't read anything. |
 | Software on a device where the extension runs (e.g. work-Mac monitoring) | Everything shown in that browser. Encryption can't help here. |
 
@@ -19,16 +21,19 @@ Crypto: PBKDF2-SHA256 (600,000 iterations, per-server random salt) → AES-256-G
 
 Only open `http(s)` tabs are synced. Incognito tabs, history, page contents and cookies are never touched. Syncing is read-only: it never opens or closes tabs on its own.
 
-## 1. Prepare Tailscale (admin console, once)
+## 1. Prepare Cloudflare (dashboard, once)
 
-The NAS doesn't need Tailscale installed: a Tailscale container next to the server handles it. In the [Tailscale admin console](https://login.tailscale.com/admin):
+You need a domain on Cloudflare. One you already use for something else (e.g. Jellyfin) is fine: Toot just gets its own subdomain, like `toot.yourdomain.com`, and nothing about the existing setup changes.
 
-1. **DNS** page: under *HTTPS Certificates*, click **Enable HTTPS**.
-2. **Access controls** page: make sure the policy lets devices use Funnel. Newer tailnets have this by default; if not, add:
-   ```json
-   "nodeAttrs": [{ "target": ["autogroup:member"], "attr": ["funnel"] }]
-   ```
-3. **Settings → Keys**: **Generate auth key**, leave *Reusable* off, and copy the key (`tskey-auth-…`).
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com), open **Zero Trust → Networks → Tunnels** and click **Create a tunnel**.
+2. Choose **Cloudflared**, name it `toot`, and save.
+3. On the install screen, pick **Docker**. The command shown contains a long token after `--token`; copy just that token. You don't run the command.
+4. Click **Next** to add a public hostname (called *Published application routes* in newer dashboards):
+   - **Subdomain**: `toot`; **Domain**: your domain.
+   - **Service**: type `HTTP`, URL `toot:8787`.
+5. Save the tunnel. It shows as *Inactive* until the NAS side is running.
+
+Don't put a Cloudflare Access login in front of this hostname: the extension can't fill in a login page. The access token already guards it. If you turned on **Bot Fight Mode** or *I'm Under Attack* for the domain and syncing fails with a challenge page, add a WAF skip rule for the `toot` hostname.
 
 Then generate the server's access token on your Mac and keep it for later:
 
@@ -41,27 +46,24 @@ openssl rand -hex 32
 Written for the UGREEN DXP4800 Pro (UGOS Pro, Intel x86-64). Menu names may differ slightly between UGOS versions.
 
 1. Install the **Docker** app from the UGOS App Center if it isn't already.
-2. In **Files**, create a folder, e.g. `docker/ferry`, and upload these two files from this repo's `server/` folder:
-   - `server.ts`
-   - `serve.json`
-3. In the **Docker** app, go to **Project → Create**. Name it `ferry`, choose the `docker/ferry` folder as its path, and paste in the contents of `server/docker-compose.yml`.
+2. In **Files**, create a folder, e.g. `docker/toot`, and upload `server.ts` from this repo's `server/` folder.
+3. In the **Docker** app, go to **Project → Create**. Name it `toot`, choose the `docker/toot` folder as its path, and paste in the contents of `server/docker-compose.yml`.
 4. In the pasted text, replace:
-   - `PASTE_TAILSCALE_AUTH_KEY` with the auth key from step 1.
    - `PASTE_SYNC_TOKEN` with the token you generated.
-5. Deploy the project. Two containers start: `ferry-tailscale` and `ferry`.
-6. Back in the Tailscale admin console's **Machines** page, a machine called `ferry` appears. Open its **⋯** menu, choose **Disable key expiry** (otherwise it drops off after 180 days), and note its full name, e.g. `ferry.tail1234.ts.net`.
-7. From any network (your phone on cellular works), open `https://ferry.tail1234.ts.net/api/health`. It should show `{"ok":true}`; the first request can take a minute while the HTTPS certificate is issued. Every other path needs the access token.
+   - `PASTE_CLOUDFLARE_TUNNEL_TOKEN` with the tunnel token from step 1.
+5. Deploy the project. Two containers start: `toot` and `toot-cloudflared`. Back in Cloudflare, the tunnel turns *Healthy*.
+6. From any network (your phone on cellular works), open `https://toot.yourdomain.com/api/health`. It should show `{"ok":true}`. Every other path needs the access token.
 
-The server container has no ports on the NAS or your LAN; the only way in is through Funnel. The compose file stores the access token in plain text in that NAS folder; that's acceptable, since the token can't decrypt anything. The auth key only works once, so it's harmless after the first start.
+The server container publishes no ports on the NAS or your LAN, and no router ports are opened; the only way in is through the tunnel. The compose file stores both tokens in plain text in that NAS folder. That's acceptable: the access token can't decrypt anything, and the tunnel token only lets someone run a copy of this tunnel (you can rotate it in the dashboard).
 
 **Turning it off:** stop the project in the Docker app. **Updating:** upload the new `server.ts` and restart the project.
 
 ## 3. Install the extension in Helium (on each Mac)
 
-1. Copy the `extension/` folder to a permanent place on the Mac (e.g. `~/Applications/ferry-extension`). Helium ties the extension's identity and settings to that folder path: moving it later makes it a new device and leaves the old one on the server (remove it from the popup with **Remove**).
+1. Copy the `extension/` folder to a permanent place on the Mac (e.g. `~/Applications/toot-extension`). Helium ties the extension's identity and settings to that folder path: moving it later makes it a new device and leaves the old one on the server (remove it from the popup with **Remove**).
 2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and pick the `extension/` folder.
 3. The settings page opens. Fill in:
-   - **Server URL**: `https://ferry.<your-tailnet>.ts.net`.
+   - **Server URL**: `https://toot.yourdomain.com`.
    - **Access token**: the token you generated in step 1.
    - **Encryption passphrase**: on the first Mac, click **Generate** and save it in your password manager. On the second Mac, paste the same one.
    - **Device name**, e.g. *Work MacBook*.
@@ -84,7 +86,7 @@ Bump `version` in `extension/manifest.json`, commit, then tag and push:
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
-GitHub Actions runs the tests and attaches `ferry-extension-v0.1.0.zip` to a GitHub Release. That zip is what you upload to the Chrome Web Store.
+GitHub Actions runs the tests and attaches `toot-extension-v0.1.0.zip` to a GitHub Release. That zip is what you upload to the Chrome Web Store.
 
 ## Development
 

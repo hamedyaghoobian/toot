@@ -54,7 +54,7 @@ export async function deriveKey(passphrase, saltBytes, iterations = KDF_ITERATIO
 }
 
 function aad(deviceId) {
-  return enc.encode(`ferry/v${FORMAT_VERSION}/${deviceId}`);
+  return enc.encode(`toot/v${FORMAT_VERSION}/${deviceId}`);
 }
 
 export async function encryptSnapshot(key, deviceId, snapshot) {

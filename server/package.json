@@ -1,5 +1,5 @@
 {
-  "name": "ferry-server",
+  "name": "toot-server",
   "private": true,
   "type": "module",
   "scripts": {

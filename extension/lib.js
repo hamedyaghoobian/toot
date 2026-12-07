@@ -28,7 +28,7 @@ export function isConfigured(cfg) {
 
 function openDb() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open("ferry", 1);
+    const req = indexedDB.open("toot", 1);
     req.onupgradeneeded = () => req.result.createObjectStore("keys");
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);

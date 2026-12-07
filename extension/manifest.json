@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Ferry",
+  "name": "Toot",
   "version": "0.1.0",
-  "description": "Ferries your open tabs between your computers, end-to-end encrypted, via your own server.",
+  "description": "Carries your open tabs between your computers, end-to-end encrypted, via your own server.",
   "permissions": [
     "tabs",
     "storage",

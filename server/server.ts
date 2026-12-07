@@ -1,4 +1,4 @@
-// ferry server: a dumb store for end-to-end encrypted blobs.
+// toot server: a dumb store for end-to-end encrypted blobs.
 // It never sees URLs or titles — only opaque ciphertext per device.
 
 import { Database } from "bun:sqlite";
@@ -146,8 +146,8 @@ export function createServer(opts: ServerOptions) {
 if (import.meta.main) {
   const { server } = createServer({
     token: process.env.SYNC_TOKEN ?? "",
-    databasePath: process.env.DATABASE_PATH ?? "ferry.sqlite",
+    databasePath: process.env.DATABASE_PATH ?? "toot.sqlite",
     port: Number(process.env.PORT ?? 8787),
   });
-  console.log(`ferry server listening on :${server.port}`);
+  console.log(`toot server listening on :${server.port}`);
 }
