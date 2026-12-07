@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ferry settings</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="options">
+  <main>
+    <header class="page-head">
+      <img class="mark" src="icons/icon-128.png" alt="" width="36" height="36">
+      <div>
+        <h1>Ferry</h1>
+        <p class="lede">Tabs are encrypted on this computer before they leave it. Your server only stores scrambled data.</p>
+      </div>
+    </header>
+
+    <form id="form" autocomplete="off">
+      <section class="group">
+        <h2>Server</h2>
+        <div class="field">
+          <label for="serverUrl">Server URL</label>
+          <input id="serverUrl" type="url" placeholder="https://ferry.your-tailnet.ts.net" required spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="token">Access token</label>
+          <input id="token" type="password" placeholder="SYNC_TOKEN from your server" required spellcheck="false">
+          <p class="hint">Lets this browser talk to your server. It can't decrypt anything.</p>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2>Encryption</h2>
+        <div class="field">
+          <label for="passphrase">Passphrase</label>
+          <div class="input-row">
+            <div class="input-wrap">
+              <input id="passphrase" type="password" placeholder="Leave blank to keep the current one" spellcheck="false">
+              <button type="button" id="reveal" class="icon-btn inset" title="Show passphrase" aria-label="Show passphrase"><i data-icon="eye"></i></button>
+            </div>
+            <button type="button" id="generate" class="btn">Generate</button>
+          </div>
+          <p class="hint">Use the same passphrase on every device and keep it in your password manager.
+            It never leaves this computer. If you lose it, set a new one everywhere.</p>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2>This device</h2>
+        <div class="field">
+          <label for="deviceName">Name</label>
+          <input id="deviceName" type="text" maxlength="64" placeholder="Work MacBook">
+        </div>
+        <label class="switch-row" for="upload">
+          <span>
+            <span class="switch-label">Share this device's tabs</span>
+            <span class="hint">Off means this device only views your other devices' tabs.</span>
+          </span>
+          <input id="upload" type="checkbox" class="switch" role="switch">
+        </label>
+      </section>
+
+      <div class="actions">
+        <button type="submit" id="save" class="btn primary">Save and connect</button>
+        <span id="status" role="status"></span>
+      </div>
+    </form>
+
+    <section class="reset">
+      <div>
+        <h2>Forget this device</h2>
+        <p class="hint">Removes this device's tabs from the server and deletes the key from this computer.</p>
+      </div>
+      <button type="button" id="reset" class="btn danger">Forget</button>
+    </section>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

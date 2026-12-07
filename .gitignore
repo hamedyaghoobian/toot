@@ -1,0 +1,17 @@
+# Server data and secrets: never commit
+*.sqlite
+*.sqlite-*
+data/
+.env
+*.env
+
+# Build output
+dist/
+*.zip
+
+# OS / editor
+.DS_Store
+node_modules/
+
+# Tool caches
+.impeccable/

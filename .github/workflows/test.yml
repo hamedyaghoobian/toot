@@ -1,0 +1,25 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.3"
+      - name: Server and crypto tests
+        working-directory: server
+        run: bun test
+      - name: Check extension scripts and manifest
+        working-directory: extension
+        run: |
+          for f in *.js; do node --check --input-type=module < "$f"; done
+          node -e 'JSON.parse(require("fs").readFileSync("manifest.json","utf8"))'
